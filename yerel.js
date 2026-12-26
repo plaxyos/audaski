@@ -11,7 +11,7 @@
   const yay = c => { if (!cal[c]) return; const d = { ...oku()[c] }; if (c === 'trip' && durum) d.durum = durum; cal[c]({ docs: Object.entries(d).map(([id, x]) => ({ id, data: () => x })), metadata: { fromCache: false } }) };
   const degis = async (p, x) => { const [c, i] = p.split('/'), t = oku(); t[c] = { ...t[c] }; if (x) t[c][i] = x; else delete t[c][i]; yaz(t); yay(c) };
   addEventListener('storage', e => { if (e.key === AN) Object.keys(cal).forEach(yay) });
-  let son = 0;
+  let son = 0; // durum.json boşsa (şimdilik öyle) açık-kapalı bilgisi gösterilmez
   async function tazele() {
     if (document.hidden || Date.now() - son < 6e5) return; son = Date.now();
     try { const d = await (await fetch('durum.json', { cache: 'no-cache' })).json(); if (Array.isArray(d.a) && Array.isArray(d.k) && d.at) { durum = d; localStorage.setItem('karizi.durum', JSON.stringify(d)); yay('trip') } } catch { son = 0 }
