@@ -1,0 +1,47 @@
+name: iPhone uygulaması
+on:
+  push:
+    branches: [uygulama]
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: site }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run hazirla
+      - name: Mağaza sürümünü derle (imzasız)
+        run: |
+          npx cap sync ios
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/r CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/r.log | grep -E "error:|warning: .*(App/App|plist)|BUILD" || true
+          grep -q "BUILD SUCCEEDED" /tmp/r.log
+          ls /tmp/r/Build/Products/Release-iphoneos/App.app | head -40
+          du -sh /tmp/r/Build/Products/Release-iphoneos/App.app
+      - name: Benzetilmiş iPhone'da arka plan kaydını dene
+        run: |
+          cp deneme/deneme.js www/ && python3 -c "p='www/index.html';s=open(p).read();s=s.replace('</body>','<script src=\"deneme.js\"></script></body>') if '</body>' in s else s+'<script src=\"deneme.js\"></script>';open(p,'w').write(s)"
+          npx cap copy ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/d CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/d.log | grep -E "error:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" /tmp/d.log
+          mkdir -p cikti
+          D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')];p=[x for x in l if 'Pro Max' in x['name']] or l;print(p[-1]['udid'])")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b
+          xcrun simctl status_bar $D override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl install $D /tmp/d/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl privacy $D grant location com.audaski.app
+          xcrun simctl location $D set $(cut -d' ' -f1 deneme/yol.txt)
+          xcrun simctl launch $D com.audaski.app; sleep 4; xcrun simctl io $D screenshot cikti/1-harita.png; sleep 8
+          xcrun simctl location $D start --speed=12 --interval=1 $(cat deneme/yol.txt)
+          sleep 15; xcrun simctl io $D screenshot cikti/2-kayit.png
+          xcrun simctl launch $D com.apple.Preferences; sleep 75; xcrun simctl io $D screenshot cikti/3-arka-plan.png
+          xcrun simctl launch $D com.audaski.app; sleep 5; xcrun simctl io $D screenshot cikti/4-donus.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ekranlar, path: cikti }
