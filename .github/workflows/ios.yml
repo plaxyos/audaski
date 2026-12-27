@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   derle:
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +18,7 @@ jobs:
       - run: npm run hazirla
       - name: Mağaza sürümünü derle (imzasız)
         run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
           npx cap sync ios
           xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/r CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/r.log | grep -E "error:|warning: .*(App/App|plist)|BUILD" || true
