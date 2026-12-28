@@ -6,7 +6,10 @@ permissions:
   contents: read
 jobs:
   derle:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix: { mac: [macos-latest, macos-15-intel] }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -45,4 +48,4 @@ jobs:
           xcrun simctl launch $D com.audaski.app; sleep 5; xcrun simctl io $D screenshot cikti/4-donus.png
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: ekranlar, path: cikti }
+        with: { name: 'ekranlar-${{ matrix.mac }}', path: cikti }
