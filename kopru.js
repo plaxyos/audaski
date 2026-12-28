@@ -27,6 +27,7 @@ Object.defineProperty(navigator, 'geolocation', {value: konum, configurable: tru
 window.NAT = {
   paylas: t => Share.share({text: t}).catch(e => { if (!iptal(e)) throw e }),
   async dosya(ad, metin) { const f = await Filesystem.writeFile({path: ad, data: metin, directory: Directory.Cache, encoding: Encoding.UTF8}); await Share.share({files: [f.uri]}).catch(e => { if (!iptal(e)) throw e }) },
+  async dosya64(ad, veri) { const f = await Filesystem.writeFile({path: ad, data: veri, directory: Directory.Cache}); await Share.share({files: [f.uri]}).catch(e => { if (!iptal(e)) throw e }) },
   titre: buyuk => (buyuk ? Haptics.notification({type: NotificationType.Success}) : Haptics.impact()).catch(() => {})
 };
 // Web alanı sistemce temizlenirse kayıtlar uygulamanın kalıcı alanından geri gelir
